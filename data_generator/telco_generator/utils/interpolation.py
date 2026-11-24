@@ -16,7 +16,12 @@ def interpolate_yearly(
 
     For January-December within a year, smoothly transitions from the
     previous year's anchor toward the current year's anchor.
+
+    Raises ValueError if annual_values is empty.
     """
+    if not annual_values:
+        raise ValueError("interpolate_yearly requires at least one annual anchor value.")
+
     if year not in annual_values:
         # Use nearest available year.
         years = sorted(annual_values.keys())

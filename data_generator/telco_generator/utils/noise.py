@@ -29,12 +29,12 @@ def seasonal_factor(month: int, amplitude: float = 0.05) -> float:
     """
     Return a seasonal multiplier based on month of year.
 
-    Models the December peak (holidays, diaspora calls) and August dip.
-    Returns a factor near 1.0 with sinusoidal variation.
+    Models the December peak (holidays, diaspora calls) and mid-year (June) dip.
+    Returns a factor in [1 - amplitude, 1 + amplitude] with sinusoidal variation.
     """
-    # December (month 12) peaks, June (month 6) dips.
-    phase = (month - 6) / 6  # -1 in June, +1 in December
-    return 1.0 + amplitude * np.cos((1 - phase) * np.pi)
+    # December (month 12) peaks at 1 + amplitude, June (month 6) dips to 1 - amplitude.
+    phase = (month - 6) / 6  # 0 in June, +1 in December
+    return float(1.0 + amplitude * np.cos((1 - phase) * np.pi))
 
 
 def occasional_anomaly(
