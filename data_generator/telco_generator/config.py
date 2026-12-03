@@ -7,7 +7,16 @@ The default configuration is appropriate for the full 5-year synthetic dataset.
 
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+SUPPORTED_DOMAINS: tuple[str, ...] = (
+    "subscribers",
+    "traffic_voice",
+    "traffic_sms",
+    "traffic_internet",
+    "qos",
+    "revenue",
+)
 
 
 class GeneratorConfig(BaseModel):
@@ -43,20 +52,35 @@ class GeneratorConfig(BaseModel):
     )
 
     # Domains to generate (allows partial runs).
-    domains: list[str] = Field(
-        default=[
-            "subscribers",
-            "traffic_voice",
-            "traffic_sms",
-            "traffic_internet",
-            "qos",
-            "revenue",
-        ]
-    )
+    domains: list[str] = Field(default_factory=lambda: list(SUPPORTED_DOMAINS))
 
     # Operators and regions to include (empty list = all).
     operators: list[str] = Field(default_factory=list)
     regions: list[str] = Field(default_factory=list)
+
+    @field_validator("domains")
+    @classmethod
+    def _validate_domains(cls, value: list[str]) -> list[str]:
+        """Reject empty or unknown domain lists instead of silently generating nothing."""
+        if not value:
+            raise ValueError("at least one domain must be selected")
+        unknown = sorted(set(value) - set(SUPPORTED_DOMAINS))
+        if unknown:
+            raise ValueError(
+                f"unknown domain(s): {', '.join(unknown)}; "
+                f"expected any of: {', '.join(SUPPORTED_DOMAINS)}"
+            )
+        # Preserve the caller's order but drop duplicates.
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def _validate_year_range(self) -> "GeneratorConfig":
+        """An inverted year range would yield zero periods and an empty run."""
+        if self.start_year > self.end_year:
+            raise ValueError(
+                f"start_year ({self.start_year}) must be <= end_year ({self.end_year})"
+            )
+        return self
 
 
 def get_default_config() -> GeneratorConfig:
